@@ -32,3 +32,21 @@ if using InnoDB engine, the [**innodb-log-file-size** flag](https://dev.mysql.co
 other supported Database systems will not block in this situation, returning instead the current committed value — this may seem less safe regarding the correctness of the read data, but the reads will be optimistic (won't block) and data verification can be done on the application level;
 to make this behavior consistent with other Database systems and to avoid application deadlocks, the database(s) being used should have enabled the flag READ_COMMITTED_SNAPSHOT — this can be done right after creating a database, by running  
 ```ALTER DATABASE database_name SET READ_COMMITTED_SNAPSHOT ON;```
+
+
+# _Extra information_ 
+The following is not specific to a single Database system; it was confirmed to work like this in OracleDB and PostgreSQL, but probably applies to the other systems as well.
+The contents of LOB columns are not fetched immediately like other types of columns; instead, an object is created with a reference to the current DB connection to fetch the contents of the LOB when required.  
+Hence, for a table with "COL1" STRING and "COL2" BLOB, this works:  
+```
+List<Map<String, ResultColumn>> result = engine.query(select(all()).from(table("TEST")));  
+engine.close();  
+result.get(0).get("COL1").toString();
+```
+but this doesn't (complains about closed connection when getting BLOB data):  
+```
+List<Map<String, ResultColumn>> result = engine.query(select(all()).from(table("TEST")));  
+engine.close();  
+result.get(0).get("COL2").<BlobTest>toBlob();
+```
+(it would work if the DB engine connection wasn't closed)
