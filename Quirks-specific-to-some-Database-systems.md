@@ -12,6 +12,8 @@ When using one of these Database systems, this information should be taken into 
 **_Note_**: it is reported, though not experimented, that splitting the long string into smaller chunks might work  
  `INSERT INTO table (clob_column) VALUES ( to_clob( 'chunk 1' ) || to_clob( 'chunk 2' ) );`
 
+* LOBs >= 4000 bytes are stored off row. This is detrimental to the performance because of the accesses to that column because the scan of rows is no longer sequential (and databases are optimized for sequential accesses). See [Oracle LOB Performance Guide](https://www.oracle.com/technetwork/articles/lob-performance-guidelines-128437.pdf) for more details.
+
 
 # MySQL
 
