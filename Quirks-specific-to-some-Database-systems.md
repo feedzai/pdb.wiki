@@ -8,11 +8,19 @@ When using one of these Database systems, this information should be taken into 
 * an empty string is equivalent to NULL; according to [Oracle documentation on NULLs](https://docs.oracle.com/cd/B28359_01/server.111/b28286/sql_elements005.htm)
 > Oracle Database currently treats a character value with a length of zero as null. However, this may not continue to be true in future releases, and Oracle recommends that you do not treat empty strings the same as nulls.  
 
+* BOOLEAN is not supported — PDB is using CHAR with value 1 for TRUE and 0 for FALSE.
+
 * JDBC statements that include string literals with length > 2000 characters will fail with error "string literal too long"; as a workaround, prepared statements should be used instead (they don't fail with these long strings)  
 **_Note_**: it is reported, though not experimented, that splitting the long string into smaller chunks might work  
  `INSERT INTO table (clob_column) VALUES ( to_clob( 'chunk 1' ) || to_clob( 'chunk 2' ) );`
 
 * LOBs >= 4000 bytes are stored off row. This is detrimental to the performance because of the accesses to that column because the scan of rows is no longer sequential (and databases are optimized for sequential accesses). See [Oracle LOB Performance Guide](https://www.oracle.com/technetwork/articles/lob-performance-guidelines-128437.pdf) for more details.
+
+* recent driver versions by default will check if the timezone of the client system has a match in the timezones known to the server — if it doesn't, the connection will fail with error `ORA-01882: timezone region not found`.  
+There are several workarounds for this:
+  * revert to old driver behavior by creating a file inside the classpath, in the following path `oracle/jdbc/defaultConnectionProperties.properties`; inside, add the property `oracle.jdbc.timezoneAsRegion=false` 
+  * check the timezones available in the server with `SELECT DISTINCT tzname FROM V$TIMEZONE_NAMES`, then set a timezone in the client system that matches a server available zone (e.g. if "Etc/UTC" is unavailable, but "UTC" is in the server, use that one on the client system instead)
+  * instead of setting the timezone for the whole client system, that information can be passed with the JVM flag `-Duser.timezone=<timezone>`
 
 
 # MySQL
