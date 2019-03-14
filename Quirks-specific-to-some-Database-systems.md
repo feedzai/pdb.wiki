@@ -43,6 +43,7 @@ to make this behavior consistent with other Database systems and to avoid applic
 
 
 # _Extra information_ 
+## Fetching LOBs
 The following is not specific to a single Database system; it was confirmed to work like this in OracleDB and PostgreSQL, but probably applies to the other systems as well.
 The contents of LOB columns are not fetched immediately like other types of columns; instead, an object is created with a reference to the current DB connection to fetch the contents of the LOB when required.  
 Hence, for a table with "COL1" STRING and "COL2" BLOB, this works:  
@@ -58,3 +59,17 @@ engine.close();
 result.get(0).get("COL2").<BlobTest>toBlob();
 ```
 (it would work if the DB engine connection wasn't closed)
+
+
+## Identifier sizes
+The following table presents a general overview of the limits of identifier sizes.  
+It is not exhaustive and may eventually be outdated -- please check the respective documentation pages to be sure of these and other possible limits.  
+
+| Database system      | Maximum length of identifier                |
+|:--------------------:|---------------------------------------------|
+| PostgreSQL           | 63 bytes                                    |
+| OracleDB             | 30 bytes (increased to 128 bytes in 12c R2) |
+| MySQL                | 64                                          |
+| Microsoft SQL server | 128                                         |
+| H2                   | limited only by memory/storage capacity     |
+| DB2                  | 30 bytes (for column names, other objects such as tables may have names with 128 bytes) |
