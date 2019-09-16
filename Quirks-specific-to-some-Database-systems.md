@@ -39,7 +39,14 @@ if using InnoDB engine, the [**innodb-log-file-size** flag](https://dev.mysql.co
 * during concurrent transactions, at least with isolation level "read committed", SQL server blocks a transaction trying to read a row that another transaction has already locked for writing (exclusive access);  
 other supported Database systems will not block in this situation, returning instead the current committed value — this may seem less safe regarding the correctness of the read data, but the reads will be optimistic (won't block) and data verification can be done on the application level;
 to make this behavior consistent with other Database systems and to avoid application deadlocks, the database(s) being used should have enabled the flag READ_COMMITTED_SNAPSHOT — this can be done right after creating a database, by running  
-```ALTER DATABASE database_name SET READ_COMMITTED_SNAPSHOT ON;```
+```ALTER DATABASE database_name SET READ_COMMITTED_SNAPSHOT ON;```  
+**_WARNING_**: enabling READ_COMMITTED_SNAPSHOT does not work on "master" database (which should not be used for data anyway)
+
+
+# H2 
+
+* login timeout and socket timeout are not supported in PDB (H2 does support socket timeout, but only as a
+"global" timeout setting, defined in system properties — see [H2 SysProperties - SOCKET_CONNECT_TIMEOUT](https://www.h2database.com/javadoc/org/h2/engine/SysProperties.html#h2.socketConnectTimeout)).
 
 
 # _Extra information_ 
