@@ -1,65 +1,65 @@
-In this page are described some Database system specific choices regarding the implementation of SQL standard that differ from all other supported systems.
+This page describes Database system choices that are specific to their implementation of the standard SQL and that differ from all other supported systems.
 
-When using one of these Database systems, this information should be taken into account to avoid possible problems.
+In case you use one of the following Database systems, make sure you take the respective information into account so as to avoid possible problems.
 
 
 # OracleDB
 
-* an empty string is equivalent to NULL; according to [Oracle documentation on NULLs](https://docs.oracle.com/cd/B28359_01/server.111/b28286/sql_elements005.htm)
+* An empty string is equivalent to NULL; according to [Oracle documentation on NULLs](https://docs.oracle.com/cd/B28359_01/server.111/b28286/sql_elements005.htm)
 > Oracle Database currently treats a character value with a length of zero as null. However, this may not continue to be true in future releases, and Oracle recommends that you do not treat empty strings the same as nulls.  
 
 * BOOLEAN is not supported — PDB is using CHAR with value 1 for TRUE and 0 for FALSE.
 
 * JDBC statements that include string literals with length > 2000 characters will fail with error "string literal too long"; as a workaround, prepared statements should be used instead (they don't fail with these long strings)  
-**_Note_**: it is reported, though not experimented, that splitting the long string into smaller chunks might work  
+**_Note_**: though not experimented, it is reported that splitting the long string into smaller chunks may work  
  `INSERT INTO table (clob_column) VALUES ( to_clob( 'chunk 1' ) || to_clob( 'chunk 2' ) );`
 
-* LOBs >= 4000 bytes are stored off row. This is detrimental to the performance because of the accesses to that column because the scan of rows is no longer sequential (and databases are optimized for sequential accesses). See [Oracle LOB Performance Guide](https://www.oracle.com/technetwork/articles/lob-performance-guidelines-128437.pdf) for more details.
+* LOBs >= 4000 bytes are stored off row. This is detrimental to the performance of accesses to LOB columns. That is because the scan of rows is no longer sequential (databases are optimized for sequential accesses). See Oracle LOB Performance Guide for more details.
+This is detrimental to the performance when accesses to that column because the scan of rows is no longer sequential (and databases are optimized for sequential accesses). See [Oracle LOB Performance Guide](https://www.oracle.com/technetwork/articles/lob-performance-guidelines-128437.pdf) for more details.
 
-* recent driver versions by default will check if the timezone of the client system has a match in the timezones known to the server — if it doesn't, the connection will fail with error `ORA-01882: timezone region not found`.  
+* By default, recent driver versions will check if the timezone of the client system has a match among the timezones known to the server, otherwise the connection will fail with the error `ORA-01882: timezone region not found`.  
 There are several workarounds for this:
-  * revert to old driver behavior by creating a file inside the classpath, in the following path `oracle/jdbc/defaultConnectionProperties.properties`; inside, add the property `oracle.jdbc.timezoneAsRegion=false` 
-  * check the timezones available in the server with `SELECT DISTINCT tzname FROM V$TIMEZONE_NAMES`, then set a timezone in the client system that matches a server available zone (e.g. if "Etc/UTC" is unavailable, but "UTC" is in the server, use that one on the client system instead)
-  * instead of setting the timezone for the whole client system, that information can be passed with the JVM flag `-Duser.timezone=<timezone>`
+  * revert to old driver behavior by creating a file inside the classpath, in the following path `oracle/jdbc/defaultConnectionProperties.properties`; inside this file, add the property `oracle.jdbc.timezoneAsRegion=false`; 
+  * check the available timezones in the server with `SELECT DISTINCT tzname FROM V$TIMEZONE_NAMES`, then set a timezone in the client system that matches one of the timezones available in the server (e.g. if "Etc/UTC" is the current timezone in the client and it is unavailable in the server, but the server contains "UTC", use the latter on the client system instead);
+  * instead of setting the timezone for the whole client system, that information can be passed with the JVM flag `-Duser.timezone=<timezone>`.
 
 
 # MySQL
 
-* no support for IEEE 754-1985 non-numbers: positive and negative infinities and NaN (not-a-number)  
+* No support for IEEE 754-1985 non-numbers: positive and negative infinities and NaN (not-a-number)  
 
-* a communication packet (e.g. a query) has a relatively low default value of 4MB (this is increased to 64MB in MySQL >= 8.0.3);  
-this value must be increased if large BLOB columns or long strings are used in the queries (should be at least as big as the largest BLOB/string that is expected to appear) — see MySQL documentation for ["Packet too large" error](https://dev.mysql.com/doc/refman/8.0/en/packet-too-large.html) and [**max_allowed_packet** flag](https://dev.mysql.com/doc/refman/8.0/en/server-system-variables.html#sysvar_max_allowed_packet);  
-if using InnoDB engine, the [**innodb-log-file-size** flag](https://dev.mysql.com/doc/refman/5.6/en/innodb-parameters.html#sysvar_innodb_log_file_size) must also be increased from the default value of 5MB (this is increased to 48MB in MySQL >= 5.6.8) — see also MySQL documentation for [Redo Log File Configuration](https://dev.mysql.com/doc/refman/5.6/en/innodb-init-startup-configuration.html#innodb-startup-log-file-configuration)  
+* A communication packet (e.g. a query) has a relatively low default value of 4MB (this is increased to 64MB in MySQL >= 8.0.3);  
+this value must be increased if large BLOB columns or long strings are used in the queries (should be at least as big as the largest BLOB/string that is expected to appear). See MySQL documentation for ["Packet too large" error](https://dev.mysql.com/doc/refman/8.0/en/packet-too-large.html) and [**max_allowed_packet** flag](https://dev.mysql.com/doc/refman/8.0/en/server-system-variables.html#sysvar_max_allowed_packet).  
+If you are using InnoDB engine, the [**innodb-log-file-size** flag](https://dev.mysql.com/doc/refman/5.6/en/innodb-parameters.html#sysvar_innodb_log_file_size) must be also increased from the default value of 5MB (this is increased to 48MB in MySQL >= 5.6.8). See MySQL documentation for [Redo Log File Configuration](https://dev.mysql.com/doc/refman/5.6/en/innodb-init-startup-configuration.html#innodb-startup-log-file-configuration).  
 
-* because MySQL’s UTF-8 implementation only supports up to 3 bytes (the standard allows up to 4), some Unicode characters may be wrongly encoded when using "utf8" encoding; if using _real_ UTF-8 is needed, then the correct MySQL encoding option to use is "utf8mb4"
+* Since MySQL’s UTF-8 implementation only supports up to 3 bytes (the standard allows up to 4), some Unicode characters may be wrongly encoded when using "utf8" encoding; if you need to use _real_ UTF-8, then the correct MySQL encoding option to use is "utf8mb4".
 
 
 # Microsoft SQL server 
 
-* during concurrent transactions, at least with isolation level "read committed", SQL server blocks a transaction trying to read a row that another transaction has already locked for writing (exclusive access);  
-other supported Database systems will not block in this situation, returning instead the current committed value — this may seem less safe regarding the correctness of the read data, but the reads will be optimistic (won't block) and data verification can be done on the application level;
-to make this behavior consistent with other Database systems and to avoid application deadlocks, the database(s) being used should have enabled the flag READ_COMMITTED_SNAPSHOT — this can be done right after creating a database, by running  
+* During concurrent transactions, at least with isolation level "read committed", SQL Server blocks a transaction trying to read a row that another transaction has already locked for writing (exclusive access).  
+In this situation other supported Database systems will not block, they will return the current committed value instead. This may seem less safe regarding the correctness of the read data, but the reads will be optimistic (won't block) and data verification can be done on the application level. To make this behavior consistent with other Database systems and to avoid application deadlocks, the database(s) in use should have the flag READ_COMMITTED_SNAPSHOT enabled. This can be done right after creating a database, by running  
 ```ALTER DATABASE database_name SET READ_COMMITTED_SNAPSHOT ON;```  
-**_WARNING_**: enabling READ_COMMITTED_SNAPSHOT does not work on "master" database (which should not be used for data anyway)
+**_WARNING_**: enabling READ_COMMITTED_SNAPSHOT does not work on "master" database (which should not be used for data anyway).
 
 
 # H2 
 
-* login timeout and socket timeout are not supported in PDB (H2 does support socket timeout, but only as a
-"global" timeout setting, defined in system properties — see [H2 SysProperties - SOCKET_CONNECT_TIMEOUT](https://www.h2database.com/javadoc/org/h2/engine/SysProperties.html#h2.socketConnectTimeout)).
+* Login timeout and socket timeout are not supported in PDB. H2 does support socket timeout, but only as a
+"global" timeout setting, defined in system properties. See [H2 SysProperties - SOCKET_CONNECT_TIMEOUT](https://www.h2database.com/javadoc/org/h2/engine/SysProperties.html#h2.socketConnectTimeout)).
 
 
 # _Extra information_ 
 ## Fetching LOBs
-The following is not specific to a single Database system; it was confirmed to work like this in OracleDB and PostgreSQL, but probably applies to the other systems as well.
-The contents of LOB columns are not fetched immediately like other types of columns; instead, an object is created with a reference to the current DB connection to fetch the contents of the LOB when required.  
-Hence, for a table with "COL1" STRING and "COL2" BLOB, this works:  
+The process of obtaining the contents of a LOB column on the client side is not specific to a single Database system.  
+Usually the contents of LOB columns are not fetched immediately like other types of columns. Instead, an object is created with a reference to the current DB connection to fetch the contents of the LOB when required. We confirmed this in OracleDB and PostgreSQL, but probably applies to the other systems as well.
+Therefore, for a table with "COL1" STRING and "COL2" BLOB, the following Java code works:  
 ```
 List<Map<String, ResultColumn>> result = engine.query(select(all()).from(table("TEST")));  
 engine.close();  
 result.get(0).get("COL1").toString();
 ```
-but this doesn't (complains about closed connection when getting BLOB data):  
+However, the following Java code doesn’t work, as it complains about closed connection when getting BLOB data:  
 ```
 List<Map<String, ResultColumn>> result = engine.query(select(all()).from(table("TEST")));  
 engine.close();  
@@ -70,7 +70,7 @@ result.get(0).get("COL2").<BlobTest>toBlob();
 
 ## Identifier sizes
 The following table presents a general overview of the limits of identifier sizes.  
-It is not exhaustive and may eventually be outdated -- please check the respective documentation pages to be sure of these and other possible limits.  
+It is not exhaustive and may eventually be outdated. Check the respective documentation pages to ensure you get the most up-to-date maximum identifier lengths, as well as other possible limits.  
 
 | Database system      | Maximum length of identifier                |
 |:--------------------:|---------------------------------------------|
