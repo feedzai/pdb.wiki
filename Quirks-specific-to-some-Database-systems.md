@@ -23,6 +23,7 @@ There are several workarounds for this:
   * check the available timezones in the server with `SELECT DISTINCT tzname FROM V$TIMEZONE_NAMES`, then set a timezone in the client system that matches one of the timezones available in the server (e.g. if "Etc/UTC" is the current timezone in the client and it is unavailable in the server, but the server contains "UTC", use the latter on the client system instead);
   * instead of setting the timezone for the whole client system, that information can be passed with the JVM flag `-Duser.timezone=<timezone>`.
 
+* Query cancellation /timeouts not supported with the thin jdbc driver.
 
 # MySQL
 
@@ -45,7 +46,7 @@ In this situation other supported Database systems will not block, they will ret
 
 # H2 
 
-* Login timeout and socket timeout are not supported in PDB. H2 does support socket timeout, but only as a
+* Login timeout, query timeout and socket timeout are not supported in PDB. H2 does support socket timeout, but only as a
 "global" timeout setting, defined in system properties. See [H2 SysProperties - SOCKET_CONNECT_TIMEOUT](https://www.h2database.com/javadoc/org/h2/engine/SysProperties.html#h2.socketConnectTimeout)).
 
 
