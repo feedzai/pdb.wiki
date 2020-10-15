@@ -76,8 +76,8 @@ It is not exhaustive and may eventually be outdated. Check the respective docume
 | Database system      | Maximum length of identifier                |
 |:--------------------:|---------------------------------------------|
 | PostgreSQL           | 63 bytes                                    |
-| OracleDB             | 30 bytes (increased to 128 bytes in 12c R2) |
+| OracleDB             | 128 bytes as of v12c R2 (older versions were limited to 30 bytes) |
 | MySQL                | 64                                          |
 | Microsoft SQL server | 128                                         |
 | H2                   | limited only by memory/storage capacity     |
-| DB2                  | 30 bytes (for column names, other objects such as tables may have names with 128 bytes) |
+| DB2                  | 128 bytes as of v11 (older versions were limited to 30 bytes) |
