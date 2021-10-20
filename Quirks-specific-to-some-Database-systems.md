@@ -36,12 +36,20 @@ If you are using InnoDB engine, the [**innodb-log-file-size** flag](https://dev.
 * Since MySQL’s UTF-8 implementation only supports up to 3 bytes (the standard allows up to 4), some Unicode characters may be wrongly encoded when using "utf8" encoding; if you need to use _real_ UTF-8, then the correct MySQL encoding option to use is "utf8mb4".
 
 
-# Microsoft SQL server 
+# Microsoft SQL Server 
 
 * During concurrent transactions, at least with isolation level "read committed", SQL Server blocks a transaction trying to read a row that another transaction has already locked for writing (exclusive access).  
 In this situation other supported Database systems will not block, they will return the current committed value instead. This may seem less safe regarding the correctness of the read data, but the reads will be optimistic (won't block) and data verification can be done on the application level. To make this behavior consistent with other Database systems and to avoid application deadlocks, the database(s) in use should have the flag READ_COMMITTED_SNAPSHOT enabled. This can be done right after creating a database, by running  
 ```ALTER DATABASE database_name SET READ_COMMITTED_SNAPSHOT ON;```  
 **_WARNING_**: enabling READ_COMMITTED_SNAPSHOT does not work on "master" database (which should not be used for data anyway).
+
+* Unlike other database systems, SQL Server has a case-insensitive default collation (SQL_Latin1_General_CP1_CI_AS as documented in [SQL Server - Set or Change the Server Collation](https://docs.microsoft.com/en-us/sql/relational-databases/collations/set-or-change-the-server-collation?view=sql-server-ver15#setting-the-server-collation-in-sql-server)).  
+Hence, when working with string columns and selecting data, sorting data, or determining uniqueness, the default behavior will be case insensitive. For example, the strings "resume", "Resume" and "résumé" will be considered the same.  
+To have a consistent behavior across database systems with PDB, it is therefore recommended to create databases using a case-sensitive collation: ```CREATE DATABASE database_name COLLATE SQL_Latin1_General_CP1_CS_AS;```  
+Afterwards, if necessary, you can set the collation of specific columns to case-insensitive.  
+The collations available in the server can be obtained with the following query: `SELECT Name, Description FROM fn_helpcollations();`  
+The default collation for a particular database can be verified using this query: `SELECT CONVERT (varchar(256), TABASEPROPERTYEX('database_name','collation'));`  
+See [SQL Server - Set or Change the Database Collation](https://docs.microsoft.com/en-us/sql/relational-databases/collations/set-or-change-the-database-collation) for information on changing the collation on existing databases and the implications on the data already stored there.
 
 
 # H2 
