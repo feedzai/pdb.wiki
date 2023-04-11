@@ -33,7 +33,15 @@ There are several workarounds for this:
 this value must be increased if large BLOB columns or long strings are used in the queries (should be at least as big as the largest BLOB/string that is expected to appear). See MySQL documentation for ["Packet too large" error](https://dev.mysql.com/doc/refman/8.0/en/packet-too-large.html) and [**max_allowed_packet** flag](https://dev.mysql.com/doc/refman/8.0/en/server-system-variables.html#sysvar_max_allowed_packet).  
 If you are using InnoDB engine, the [**innodb-log-file-size** flag](https://dev.mysql.com/doc/refman/5.6/en/innodb-parameters.html#sysvar_innodb_log_file_size) must be also increased from the default value of 5MB (this is increased to 48MB in MySQL >= 5.6.8). See MySQL documentation for [Redo Log File Configuration](https://dev.mysql.com/doc/refman/5.6/en/innodb-init-startup-configuration.html#innodb-startup-log-file-configuration).  
 
-* Since MySQL’s UTF-8 implementation only supports up to 3 bytes (the standard allows up to 4), some Unicode characters may be wrongly encoded when using "utf8" encoding; if you need to use _real_ UTF-8, then the correct MySQL encoding option to use is "utf8mb4".
+* Since MySQL’s UTF-8 implementation only supports up to 3 bytes (the standard allows up to 4), some Unicode characters may be wrongly encoded when using "utf8" encoding; if you need to use _real_ UTF-8, then the correct MySQL encoding option to use is "utf8mb4" (this is already the default in MySQL v8).  
+Also, unlike other database systems, MySQL has a case-insensitive default collation.  
+Hence, when working with string columns and selecting data, sorting data, or determining uniqueness, the default behavior will be case insensitive. For example, the strings "resume", "Resume" and "résumé" will be considered the same.  
+To have a consistent behavior across database systems with PDB, it is therefore recommended to create databases using a proper UTF-8 character set (or the character set necessary to represent the data to be stored) and case-sensitive collation: ```CREATE DATABASE database_name CHARACTER SET charset_name COLLATE collation_name;```  
+Afterwards, if necessary, you can set the character set and the collation of specific columns to case-insensitive.  
+The character sets available in the server can be obtained with the following query: `SHOW CHARACTER SET`  
+The collations available in the server can be obtained with the following query: `SHOW COLLATION`  
+The default character set and collation for a particular database can be verified using this query: `SELECT DEFAULT_CHARACTER_SET_NAME, DEFAULT_COLLATION_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = 'database_name';`  
+See [MySQL - Database Character Set and Collation](https://dev.mysql.com/doc/refman/8.0/en/charset-database.html) for information on changing the character set and collation on existing databases and the implications on the data already stored there.
 
 
 # Microsoft SQL Server 
@@ -56,6 +64,8 @@ See [SQL Server - Set or Change the Database Collation](https://docs.microsoft.c
 
 * Login timeout, query timeout and socket timeout are not supported in PDB. H2 does support socket timeout, but only as a
 "global" timeout setting, defined in system properties. See [H2 SysProperties - SOCKET_CONNECT_TIMEOUT](https://www.h2database.com/javadoc/org/h2/engine/SysProperties.html#h2.socketConnectTimeout)).
+
+* This database doesn't correctly calculate the length of a string containing high-surrogate characters (supplementary characters in UTF-16, such as 😁).
 
 
 # _Extra information_ 
