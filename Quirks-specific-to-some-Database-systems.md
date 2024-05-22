@@ -14,8 +14,7 @@ In case you use one of the following Database systems, make sure you take the re
 **_Note_**: though not experimented, it is reported that splitting the long string into smaller chunks may work  
  `INSERT INTO table (clob_column) VALUES ( to_clob( 'chunk 1' ) || to_clob( 'chunk 2' ) );`
 
-* LOBs >= 4000 bytes are stored off row. This is detrimental to the performance of accesses to LOB columns. That is because the scan of rows is no longer sequential (databases are optimized for sequential accesses). See Oracle LOB Performance Guide for more details.
-This is detrimental to the performance when accesses to that column because the scan of rows is no longer sequential (and databases are optimized for sequential accesses). See [Oracle LOB Performance Guide](https://www.oracle.com/technetwork/articles/lob-performance-guidelines-128437.pdf) for more details.
+* LOBs >= 4000 bytes are stored off row. This is detrimental to the performance when accessing those columns because the scan of rows is no longer sequential (and databases are optimized for sequential accesses). See [Oracle LOB Performance Guide](https://www.oracle.com/technetwork/articles/lob-performance-guidelines-128437.pdf) for more details.
 
 * By default, recent driver versions will check if the timezone of the client system has a match among the timezones known to the server, otherwise the connection will fail with the error `ORA-01882: timezone region not found`.  
 There are several workarounds for this:
